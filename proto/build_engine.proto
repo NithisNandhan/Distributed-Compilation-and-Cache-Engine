@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package buildengine;
+
+option go_package = "./pkg/rpc";
+
+service BuildWorker {
+  rpc CompileTask (CompileRequest) returns (CompileResponse);
+}
+
+message CompileRequest {
+  string task_id = 1;
+  string source_filename = 2;
+  bytes source_content = 3;
+  repeated string compiler_flags = 4;
+}
+
+message CompileResponse {
+  bool success = 1;
+  bytes object_data = 2;
+  string stdout = 3;
+  string stderr = 4;
+}
