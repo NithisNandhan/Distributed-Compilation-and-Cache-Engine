@@ -1,11 +1,7 @@
 #include <stdio.h>
+#include "helper.h"
 
 int main() {
-    printf("Code is uodated again  \n");
-    
-    for(int i=0;i<100;i++)
-    {
-        printf(i);
-    }
+    printf("Result: %d\n", add(10, 20,30));
     return 0;
 }

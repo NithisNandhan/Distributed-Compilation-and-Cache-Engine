@@ -21,19 +21,72 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SourceFile struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
+	Content       []byte                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SourceFile) Reset() {
+	*x = SourceFile{}
+	mi := &file_proto_build_engine_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SourceFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SourceFile) ProtoMessage() {}
+
+func (x *SourceFile) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_build_engine_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SourceFile.ProtoReflect.Descriptor instead.
+func (*SourceFile) Descriptor() ([]byte, []int) {
+	return file_proto_build_engine_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *SourceFile) GetFilename() string {
+	if x != nil {
+		return x.Filename
+	}
+	return ""
+}
+
+func (x *SourceFile) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
 type CompileRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	TaskId         string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
 	SourceFilename string                 `protobuf:"bytes,2,opt,name=source_filename,json=sourceFilename,proto3" json:"source_filename,omitempty"`
 	SourceContent  []byte                 `protobuf:"bytes,3,opt,name=source_content,json=sourceContent,proto3" json:"source_content,omitempty"`
 	CompilerFlags  []string               `protobuf:"bytes,4,rep,name=compiler_flags,json=compilerFlags,proto3" json:"compiler_flags,omitempty"`
+	Dependencies   []*SourceFile          `protobuf:"bytes,5,rep,name=dependencies,proto3" json:"dependencies,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CompileRequest) Reset() {
 	*x = CompileRequest{}
-	mi := &file_proto_build_engine_proto_msgTypes[0]
+	mi := &file_proto_build_engine_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -45,7 +98,7 @@ func (x *CompileRequest) String() string {
 func (*CompileRequest) ProtoMessage() {}
 
 func (x *CompileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_build_engine_proto_msgTypes[0]
+	mi := &file_proto_build_engine_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -58,7 +111,7 @@ func (x *CompileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompileRequest.ProtoReflect.Descriptor instead.
 func (*CompileRequest) Descriptor() ([]byte, []int) {
-	return file_proto_build_engine_proto_rawDescGZIP(), []int{0}
+	return file_proto_build_engine_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *CompileRequest) GetTaskId() string {
@@ -89,6 +142,13 @@ func (x *CompileRequest) GetCompilerFlags() []string {
 	return nil
 }
 
+func (x *CompileRequest) GetDependencies() []*SourceFile {
+	if x != nil {
+		return x.Dependencies
+	}
+	return nil
+}
+
 type CompileResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
@@ -101,7 +161,7 @@ type CompileResponse struct {
 
 func (x *CompileResponse) Reset() {
 	*x = CompileResponse{}
-	mi := &file_proto_build_engine_proto_msgTypes[1]
+	mi := &file_proto_build_engine_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -113,7 +173,7 @@ func (x *CompileResponse) String() string {
 func (*CompileResponse) ProtoMessage() {}
 
 func (x *CompileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_build_engine_proto_msgTypes[1]
+	mi := &file_proto_build_engine_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -126,7 +186,7 @@ func (x *CompileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompileResponse.ProtoReflect.Descriptor instead.
 func (*CompileResponse) Descriptor() ([]byte, []int) {
-	return file_proto_build_engine_proto_rawDescGZIP(), []int{1}
+	return file_proto_build_engine_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CompileResponse) GetSuccess() bool {
@@ -161,12 +221,17 @@ var File_proto_build_engine_proto protoreflect.FileDescriptor
 
 const file_proto_build_engine_proto_rawDesc = "" +
 	"\n" +
-	"\x18proto/build_engine.proto\x12\vbuildengine\"\xa0\x01\n" +
+	"\x18proto/build_engine.proto\x12\vbuildengine\"B\n" +
+	"\n" +
+	"SourceFile\x12\x1a\n" +
+	"\bfilename\x18\x01 \x01(\tR\bfilename\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\fR\acontent\"\xdd\x01\n" +
 	"\x0eCompileRequest\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12'\n" +
 	"\x0fsource_filename\x18\x02 \x01(\tR\x0esourceFilename\x12%\n" +
 	"\x0esource_content\x18\x03 \x01(\fR\rsourceContent\x12%\n" +
-	"\x0ecompiler_flags\x18\x04 \x03(\tR\rcompilerFlags\"|\n" +
+	"\x0ecompiler_flags\x18\x04 \x03(\tR\rcompilerFlags\x12;\n" +
+	"\fdependencies\x18\x05 \x03(\v2\x17.buildengine.SourceFileR\fdependencies\"|\n" +
 	"\x0fCompileResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x1f\n" +
 	"\vobject_data\x18\x02 \x01(\fR\n" +
@@ -188,19 +253,21 @@ func file_proto_build_engine_proto_rawDescGZIP() []byte {
 	return file_proto_build_engine_proto_rawDescData
 }
 
-var file_proto_build_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proto_build_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_proto_build_engine_proto_goTypes = []any{
-	(*CompileRequest)(nil),  // 0: buildengine.CompileRequest
-	(*CompileResponse)(nil), // 1: buildengine.CompileResponse
+	(*SourceFile)(nil),      // 0: buildengine.SourceFile
+	(*CompileRequest)(nil),  // 1: buildengine.CompileRequest
+	(*CompileResponse)(nil), // 2: buildengine.CompileResponse
 }
 var file_proto_build_engine_proto_depIdxs = []int32{
-	0, // 0: buildengine.BuildWorker.CompileTask:input_type -> buildengine.CompileRequest
-	1, // 1: buildengine.BuildWorker.CompileTask:output_type -> buildengine.CompileResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: buildengine.CompileRequest.dependencies:type_name -> buildengine.SourceFile
+	1, // 1: buildengine.BuildWorker.CompileTask:input_type -> buildengine.CompileRequest
+	2, // 2: buildengine.BuildWorker.CompileTask:output_type -> buildengine.CompileResponse
+	2, // [2:3] is the sub-list for method output_type
+	1, // [1:2] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_proto_build_engine_proto_init() }
@@ -214,7 +281,7 @@ func file_proto_build_engine_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_build_engine_proto_rawDesc), len(file_proto_build_engine_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
