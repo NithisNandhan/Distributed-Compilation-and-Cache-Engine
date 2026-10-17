@@ -1,156 +1,56 @@
 package main
 
 import (
-	"bytes"
-	"context"
 	"flag"
 	"fmt"
 	"net"
 	"os"
-	"os/exec"
-	"path/filepath"
+	"runtime"
 
 	"compilerDesignProject/pkg/rpc"
+	"compilerDesignProject/pkg/worker"
 
 	"google.golang.org/grpc"
 )
 
-type WorkerServer struct {
-	rpc.UnimplementedBuildWorkerServer
-}
-
-func (s *WorkerServer) CompileTask(ctx context.Context, req *rpc.CompileRequest) (*rpc.CompileResponse, error) {
-	fmt.Printf("[Worker] Received task: %s\n", req.TaskId)
-	fmt.Printf("[Worker] Main file: %s\n", req.SourceFilename)
-	fmt.Printf("[Worker] Dependencies: %d\n", len(req.Dependencies))
-	fmt.Printf("[Worker] Flags: %v\n", req.CompilerFlags)
-
-	tempDir, err := os.MkdirTemp("", "build-worker-*")
-	if err != nil {
-		return &rpc.CompileResponse{
-			Success: false,
-			Stderr:  err.Error(),
-		}, nil
-	}
-	defer os.RemoveAll(tempDir)
-
-	sourceName := filepath.Base(req.SourceFilename)
-	sourceFile := filepath.Join(tempDir, sourceName)
-
-	objectName := sourceName + ".o"
-	objectFile := filepath.Join(tempDir, objectName)
-
-	err = os.WriteFile(
-		sourceFile,
-		req.SourceContent,
-		0644,
-	)
-	if err != nil {
-		return &rpc.CompileResponse{
-			Success: false,
-			Stderr:  err.Error(),
-		}, nil
-	}
-
-	for _, dependency := range req.Dependencies {
-		dependencyName := filepath.Base(dependency.Filename)
-
-		dependencyPath := filepath.Join(
-			tempDir,
-			dependencyName,
-		)
-
-		err = os.WriteFile(
-			dependencyPath,
-			dependency.Content,
-			0644,
-		)
-		if err != nil {
-			return &rpc.CompileResponse{
-				Success: false,
-				Stderr:  err.Error(),
-			}, nil
-		}
-
-		fmt.Printf(
-			"[Worker] Added dependency: %s\n",
-			dependency.Filename,
-		)
-	}
-
-	args := []string{"-c"}
-	args = append(args, req.CompilerFlags...)
-	args = append(args, sourceFile, "-o", objectFile)
-
-	fmt.Printf("[Worker] Running: gcc %v\n", args)
-
-	cmd := exec.CommandContext(
-		ctx,
-		"gcc",
-		args...,
-	)
-
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
-
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	err = cmd.Run()
-	if err != nil {
-		fmt.Println("[Worker] Compilation failed")
-
-		return &rpc.CompileResponse{
-			Success: false,
-			Stdout:  stdout.String(),
-			Stderr:  stderr.String(),
-		}, nil
-	}
-
-	objectData, err := os.ReadFile(objectFile)
-	if err != nil {
-		return &rpc.CompileResponse{
-			Success: false,
-			Stderr:  err.Error(),
-		}, nil
-	}
-
-	fmt.Println("[Worker] Compilation successful")
-	fmt.Printf(
-		"[Worker] Object size: %d bytes\n",
-		len(objectData),
-	)
-
-	return &rpc.CompileResponse{
-		Success:    true,
-		ObjectData: objectData,
-		Stdout:     stdout.String(),
-		Stderr:     stderr.String(),
-	}, nil
-}
+// Objects for large translation units can exceed gRPC's 4 MB default.
+const maxMessageSize = 256 << 20
 
 func main() {
 	port := flag.String("port", "50051", "worker port")
+	jobs := flag.Int("jobs", runtime.NumCPU(), "maximum concurrent compilations")
+	id := flag.String("id", "", "worker name reported to the coordinator (default: worker-<port>)")
+	verbose := flag.Bool("v", false, "log every task")
 	flag.Parse()
 
-	listener, err := net.Listen(
-		"tcp",
-		":"+*port,
-	)
-	if err != nil {
-		panic(err)
+	if *id == "" {
+		*id = "worker-" + *port
 	}
 
-	grpcServer := grpc.NewServer()
+	listener, err := net.Listen("tcp", ":"+*port)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Cannot listen on port %s: %v\n", *port, err)
+		fmt.Fprintf(os.Stderr, "Another program (often a worker that is still running) is using this port.\n")
+		fmt.Fprintf(os.Stderr, "Stop it, or start this worker with a different -port.\n")
+		os.Exit(1)
+	}
 
-	rpc.RegisterBuildWorkerServer(
-		grpcServer,
-		&WorkerServer{},
+	server := worker.NewServer(*id, *jobs)
+	server.Verbose = *verbose
+
+	grpcServer := grpc.NewServer(
+		grpc.MaxRecvMsgSize(maxMessageSize),
+		grpc.MaxSendMsgSize(maxMessageSize),
 	)
 
+	rpc.RegisterBuildWorkerServer(grpcServer, server)
+
 	fmt.Printf(
-		"Worker server running on port :%s...\n",
+		"Worker %s running on port :%s (toolchain: %s, max jobs: %d)...\n",
+		*id,
 		*port,
+		server.Toolchain,
+		*jobs,
 	)
 
 	if err := grpcServer.Serve(listener); err != nil {

@@ -1,0 +1,176 @@
+DISTRIBUTED COMPILATION AND BUILD CACHE ENGINE - BUILD FLOW
+===========================================================
+
+This file follows one build from the moment the coordinator starts until the
+executable is written. Function names refer to pkg/build/engine.go unless
+another file is named.
+
+
+OVERVIEW
+--------
+
+  coordinator / sequential  (cmd/)
+           |
+           v
+  +--------------------+     Health RPC     +------------------------+
+  | 1. connect()       | -----------------> | worker daemons (cmd/   |
+  |    health + tool-  | <----------------- | worker, pkg/worker)    |
+  |    chain check     |  id, toolchain,    |  port 50051, 50052 ... |
+  +--------------------+  max jobs          +------------------------+
+           |                                           ^
+           v                                           |
+  +--------------------+                               |
+  | 2. scan()          |  all CPU cores                |
+  |    DAG parser      |  pkg/dag                      |
+  |    SHA-256 key     |  pkg/cache                    |
+  |    cache lookup    |  cache_data/<hash>.o          |
+  +--------------------+                               |
+       |          |                                    |
+     HIT        MISS                                   |
+       |          v                                    |
+       |   +--------------------+   CompileTask RPC    |
+       |   | 3. dispatch()      | ---------------------+
+       |   |    shared queue,   | <--------------------+
+       |   |    N slots/worker, |   object bytes,
+       |   |    retry/failover  |   diagnostics
+       |   +--------------------+
+       |          |  store object in cache (atomic write)
+       v          v
+  +-----------------------------+
+  | 4. link()  pkg/linker       |  skipped if the same objects
+  |    gcc *.o -o build_output  |  were linked last time
+  +-----------------------------+
+           |
+           v
+      build report (console summary, optional JSON)
+
+
+STEP 0 - START-UP
+-----------------
+- cmd/coordinator/main.go and cmd/sequential/main.go both call build.Main
+  (pkg/build/cli.go). The only difference is that sequential sets
+  MaxInFlight = 1, so exactly one compile request is in flight at a time.
+- Flags are parsed: -src (project root), -I (include dirs), -flags, -workers,
+  -slots, -cache, -out, -v, -report.
+- If no explicit file list is given, DiscoverSources walks -src and collects
+  every .c/.cc/.cpp/.cxx file, sorted so the link order is always the same.
+
+
+STEP 1 - CONNECT TO WORKERS  (connect)
+--------------------------------------
+- One gRPC connection is opened per worker (pkg/build/client.go) and reused
+  for the whole build. All requests to that worker share the connection as
+  HTTP/2 streams. (Review 2 opened a new connection for every file.)
+- All workers receive a Health call at the same time (3 second timeout).
+  A worker answers with its id, its toolchain (for example
+  "gcc 6.3.0 mingw32"), and how many jobs it can run at once.
+- Workers that do not answer are marked down and never used in this build.
+- The toolchain of the first healthy worker becomes the build's toolchain.
+  Any worker reporting a different toolchain is left out, so objects from
+  two compiler versions are never mixed in one executable.
+- If no worker answers, the local gcc identity is used instead. Cached files
+  can still be linked; only cache misses fail.
+
+
+STEP 2 - SCAN, FINGERPRINT, CACHE LOOKUP  (scan / scanOne)
+----------------------------------------------------------
+Runs on one goroutine per CPU core. For every source file:
+
+a) Dependency analysis (pkg/dag/dag.go, Graph.Dependencies)
+   - Every #include line is read ('#  include' with spaces is accepted).
+   - "quoted" includes are searched in the including file's folder first,
+     then in each -I folder. <angle> includes only in the -I folders.
+     This is the same order GCC uses.
+   - The search continues inside every header found, so headers included by
+     headers are also dependencies (transitive closure). Cycles are safe.
+   - Headers that are not found locally (stdio.h, stdlib.h ...) are system
+     headers and are ignored.
+   - Each header is read and parsed only once per build and shared between
+     all goroutines, even if hundreds of files include it.
+
+b) Fingerprint (pkg/cache/cache.go, Fingerprint)
+   SHA-256 over, in this order, with a separator after every field:
+     source path (relative to -src) + source content
+     each dependency path + content, sorted by path
+     every compiler flag (including the -I flags)
+     toolchain string reported by the workers
+   Any change to any of these gives a new key, so stale objects are never used.
+   Paths are relative to the project root, so the cache stays valid if the
+   project folder is moved.
+
+c) Cache lookup (Store.Get)
+   - cache_data/<key>.o exists  -> CACHE HIT, the object bytes are kept.
+   - otherwise                  -> CACHE MISS, a CompileRequest is prepared
+     with the source and every dependency (paths relative to the root).
+
+
+STEP 3 - DISTRIBUTED COMPILATION  (dispatch / compileOne)
+---------------------------------------------------------
+- All misses go into one queue.
+- Each healthy worker gets -slots goroutines (default 4). Each goroutine
+  takes the next file from the queue, sends it with CompileTask, waits, and
+  takes the next one. A fast worker therefore takes more files than a slow
+  one. (Review 2 used fixed round-robin with one goroutine per file.)
+- In sequential mode a shared semaphore of size 1 keeps a single request in
+  flight across all workers.
+
+On the worker (pkg/worker/server.go, CompileTask):
+- Waits for one of its -jobs compiler slots, so a machine is never
+  overloaded no matter how many coordinators send work.
+- Creates a temporary folder and rebuilds the project tree in it
+  (src/a.c, include/a.h, common/util.h ...). Paths that are absolute or try
+  to leave the folder with ".." are rejected.
+- Runs  gcc -c <flags> <source> -o __output.o  inside that folder
+  (g++ for C++ sources), reads the object and returns it together with
+  stdout, stderr, its id and the compile time. The folder is deleted.
+
+Back on the coordinator:
+- Success: the object is written to the cache through a temporary file and
+  an atomic rename, so a crash or a parallel build never leaves a broken
+  cache entry.
+- Compiler error (Success = false): the GCC diagnostics are printed and the
+  file is marked failed. It is not retried, because another worker would
+  give the same error. Other files keep compiling, so all errors are shown
+  in one run.
+- Unavailable (worker stopped or unreachable): that worker is marked down,
+  its goroutines stop, and the file goes back into the queue for a healthy
+  worker. If the last worker goes down, every file still waiting fails with
+  "no healthy workers left".
+- Timeouts and other transient RPC errors: the file is retried (up to
+  -attempts, default 3) without marking the worker down.
+
+
+STEP 4 - LINK  (link, pkg/linker/linker.go)
+-------------------------------------------
+- If any file failed, the build stops here with exit code 1.
+- A link key is computed: SHA-256 of the toolchain, every object's cache key
+  in source order, and the linker flags.
+- If <output>.linkkey holds the same key and the executable exists, nothing
+  changed since the last link and the link is skipped.
+- Otherwise the objects are written to a temporary folder and linked with
+  gcc (g++ if any C++ source exists). The key is saved after a successful
+  link, and removed before linking so a failed link never looks current.
+  Linker errors are printed with GCC's own message.
+
+
+STEP 5 - REPORT
+---------------
+The console summary shows sources, hits, misses, failures, cache-hit ratio,
+retries, the work done by each worker, and the time spent scanning,
+compiling and linking. With -report file.json the same data is saved as JSON
+(used by the benchmark).
+
+
+WHAT HAPPENS IN COMMON SITUATIONS
+---------------------------------
+Nothing changed                  all HITs, link skipped        (~60 ms)
+Executable deleted               all HITs, link runs
+One .c file edited               that file MISSes, link runs
+A header edited                  every file that includes it, directly or
+                                 through other headers, MISSes
+Compiler flags changed           every file MISSes
+Worker upgraded to another GCC   it is left out until all workers match
+One worker stopped mid-build     its files are moved to the other workers
+All workers stopped              cached files are fine; misses fail
+Syntax error in a file           GCC error is printed, build fails, the
+                                 other files still compile and are cached

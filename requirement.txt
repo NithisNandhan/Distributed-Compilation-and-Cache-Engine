@@ -1,0 +1,51 @@
+DISTRIBUTED COMPILATION AND BUILD CACHE ENGINE - REQUIREMENTS
+=============================================================
+
+1. Software needed to build and run
+-----------------------------------
+Go                    1.26.5 or newer (see go.mod)
+GCC                   any recent GCC; tested with MinGW.org GCC 6.3.0 on Windows 11.
+                      gcc must be on PATH on every worker machine and on the
+                      coordinator (the coordinator uses it to link).
+g++                   only needed if the project being built contains C++ sources.
+Operating system      Windows 10/11 or Linux. macOS should work but is untested.
+PowerShell            5.1 or newer, only for scripts\run_benchmark.ps1.
+
+2. Go module dependencies (downloaded automatically by "go build")
+-------------------------------------------------------------------
+google.golang.org/grpc        v1.83.0
+google.golang.org/protobuf    v1.36.12
+golang.org/x/net              v0.55.0   (indirect)
+golang.org/x/sys              v0.45.0   (indirect)
+golang.org/x/text             v0.37.0   (indirect)
+google.golang.org/genproto/googleapis/rpc  (indirect, pinned in go.mod)
+
+To download them without building:
+    go mod download
+
+3. Only needed if proto/build_engine.proto is changed
+-----------------------------------------------------
+protoc                Protocol Buffers compiler
+protoc-gen-go         go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+protoc-gen-go-grpc    go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
+Regenerate with (from the project root, with %USERPROFILE%\go\bin on PATH):
+    protoc --go_out=. --go-grpc_out=. proto/build_engine.proto
+
+4. Hardware / network
+---------------------
+Coordinator           1 machine, any multi-core CPU, a few hundred MB of disk for
+                      the object cache (cache_data\).
+Workers               1 or more machines (2-3 in the project scope). Each worker
+                      runs up to -jobs compilations at once (default: its CPU count).
+Network               TCP reachability from the coordinator to each worker port
+                      (defaults 50051 and 50052). A LAN is assumed: traffic is
+                      plain gRPC without TLS, so do not expose workers to the internet.
+
+5. Assumptions
+--------------
+- All workers run the same compiler version. The coordinator checks this at the
+  start of every build and leaves out any worker whose toolchain differs.
+- Every header a source file includes from the project must live inside the
+  project root given by -src. System headers (<stdio.h> etc.) are taken from the
+  worker's own compiler installation.

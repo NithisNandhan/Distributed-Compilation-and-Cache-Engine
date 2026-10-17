@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	BuildWorker_CompileTask_FullMethodName = "/buildengine.BuildWorker/CompileTask"
+	BuildWorker_Health_FullMethodName      = "/buildengine.BuildWorker/Health"
 )
 
 // BuildWorkerClient is the client API for BuildWorker service.
@@ -27,6 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type BuildWorkerClient interface {
 	CompileTask(ctx context.Context, in *CompileRequest, opts ...grpc.CallOption) (*CompileResponse, error)
+	Health(ctx context.Context, in *HealthRequest, opts ...grpc.CallOption) (*HealthResponse, error)
 }
 
 type buildWorkerClient struct {
@@ -47,11 +49,22 @@ func (c *buildWorkerClient) CompileTask(ctx context.Context, in *CompileRequest,
 	return out, nil
 }
 
+func (c *buildWorkerClient) Health(ctx context.Context, in *HealthRequest, opts ...grpc.CallOption) (*HealthResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HealthResponse)
+	err := c.cc.Invoke(ctx, BuildWorker_Health_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BuildWorkerServer is the server API for BuildWorker service.
 // All implementations must embed UnimplementedBuildWorkerServer
 // for forward compatibility.
 type BuildWorkerServer interface {
 	CompileTask(context.Context, *CompileRequest) (*CompileResponse, error)
+	Health(context.Context, *HealthRequest) (*HealthResponse, error)
 	mustEmbedUnimplementedBuildWorkerServer()
 }
 
@@ -64,6 +77,9 @@ type UnimplementedBuildWorkerServer struct{}
 
 func (UnimplementedBuildWorkerServer) CompileTask(context.Context, *CompileRequest) (*CompileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CompileTask not implemented")
+}
+func (UnimplementedBuildWorkerServer) Health(context.Context, *HealthRequest) (*HealthResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Health not implemented")
 }
 func (UnimplementedBuildWorkerServer) mustEmbedUnimplementedBuildWorkerServer() {}
 func (UnimplementedBuildWorkerServer) testEmbeddedByValue()                     {}
@@ -104,6 +120,24 @@ func _BuildWorker_CompileTask_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BuildWorker_Health_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HealthRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BuildWorkerServer).Health(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BuildWorker_Health_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BuildWorkerServer).Health(ctx, req.(*HealthRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BuildWorker_ServiceDesc is the grpc.ServiceDesc for BuildWorker service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +148,10 @@ var BuildWorker_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CompileTask",
 			Handler:    _BuildWorker_CompileTask_Handler,
+		},
+		{
+			MethodName: "Health",
+			Handler:    _BuildWorker_Health_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

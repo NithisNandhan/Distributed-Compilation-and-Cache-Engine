@@ -1,0 +1,18 @@
+# Build artefacts
+bin/
+*.exe
+*.o
+*.linkkey
+build_output
+build_output_sequential
+
+# Object caches, README demo copy and generated benchmark workloads
+cache_data/
+cache_*/
+demo/
+workloads/
+build_report.json
+
+# Worker logs from benchmark runs
+results/*.log
+results/*.err

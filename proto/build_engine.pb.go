@@ -22,9 +22,10 @@ const (
 )
 
 type SourceFile struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
-	Content       []byte                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Path relative to the project root, always using forward slashes.
+	Filename      string `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
+	Content       []byte `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -74,12 +75,13 @@ func (x *SourceFile) GetContent() []byte {
 }
 
 type CompileRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	TaskId         string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	SourceFilename string                 `protobuf:"bytes,2,opt,name=source_filename,json=sourceFilename,proto3" json:"source_filename,omitempty"`
-	SourceContent  []byte                 `protobuf:"bytes,3,opt,name=source_content,json=sourceContent,proto3" json:"source_content,omitempty"`
-	CompilerFlags  []string               `protobuf:"bytes,4,rep,name=compiler_flags,json=compilerFlags,proto3" json:"compiler_flags,omitempty"`
-	Dependencies   []*SourceFile          `protobuf:"bytes,5,rep,name=dependencies,proto3" json:"dependencies,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	TaskId string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	// Path relative to the project root, always using forward slashes.
+	SourceFilename string        `protobuf:"bytes,2,opt,name=source_filename,json=sourceFilename,proto3" json:"source_filename,omitempty"`
+	SourceContent  []byte        `protobuf:"bytes,3,opt,name=source_content,json=sourceContent,proto3" json:"source_content,omitempty"`
+	CompilerFlags  []string      `protobuf:"bytes,4,rep,name=compiler_flags,json=compilerFlags,proto3" json:"compiler_flags,omitempty"`
+	Dependencies   []*SourceFile `protobuf:"bytes,5,rep,name=dependencies,proto3" json:"dependencies,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -155,6 +157,8 @@ type CompileResponse struct {
 	ObjectData    []byte                 `protobuf:"bytes,2,opt,name=object_data,json=objectData,proto3" json:"object_data,omitempty"`
 	Stdout        string                 `protobuf:"bytes,3,opt,name=stdout,proto3" json:"stdout,omitempty"`
 	Stderr        string                 `protobuf:"bytes,4,opt,name=stderr,proto3" json:"stderr,omitempty"`
+	WorkerId      string                 `protobuf:"bytes,5,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
+	CompileMs     int64                  `protobuf:"varint,6,opt,name=compile_ms,json=compileMs,proto3" json:"compile_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -217,6 +221,125 @@ func (x *CompileResponse) GetStderr() string {
 	return ""
 }
 
+func (x *CompileResponse) GetWorkerId() string {
+	if x != nil {
+		return x.WorkerId
+	}
+	return ""
+}
+
+func (x *CompileResponse) GetCompileMs() int64 {
+	if x != nil {
+		return x.CompileMs
+	}
+	return 0
+}
+
+type HealthRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HealthRequest) Reset() {
+	*x = HealthRequest{}
+	mi := &file_proto_build_engine_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HealthRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HealthRequest) ProtoMessage() {}
+
+func (x *HealthRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_build_engine_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HealthRequest.ProtoReflect.Descriptor instead.
+func (*HealthRequest) Descriptor() ([]byte, []int) {
+	return file_proto_build_engine_proto_rawDescGZIP(), []int{3}
+}
+
+type HealthResponse struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	WorkerId string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
+	// Compiler identity, e.g. "gcc 6.3.0 mingw32". Used in cache fingerprints.
+	Toolchain     string `protobuf:"bytes,2,opt,name=toolchain,proto3" json:"toolchain,omitempty"`
+	MaxJobs       int32  `protobuf:"varint,3,opt,name=max_jobs,json=maxJobs,proto3" json:"max_jobs,omitempty"`
+	ActiveJobs    int32  `protobuf:"varint,4,opt,name=active_jobs,json=activeJobs,proto3" json:"active_jobs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HealthResponse) Reset() {
+	*x = HealthResponse{}
+	mi := &file_proto_build_engine_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HealthResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HealthResponse) ProtoMessage() {}
+
+func (x *HealthResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_build_engine_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HealthResponse.ProtoReflect.Descriptor instead.
+func (*HealthResponse) Descriptor() ([]byte, []int) {
+	return file_proto_build_engine_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *HealthResponse) GetWorkerId() string {
+	if x != nil {
+		return x.WorkerId
+	}
+	return ""
+}
+
+func (x *HealthResponse) GetToolchain() string {
+	if x != nil {
+		return x.Toolchain
+	}
+	return ""
+}
+
+func (x *HealthResponse) GetMaxJobs() int32 {
+	if x != nil {
+		return x.MaxJobs
+	}
+	return 0
+}
+
+func (x *HealthResponse) GetActiveJobs() int32 {
+	if x != nil {
+		return x.ActiveJobs
+	}
+	return 0
+}
+
 var File_proto_build_engine_proto protoreflect.FileDescriptor
 
 const file_proto_build_engine_proto_rawDesc = "" +
@@ -231,15 +354,26 @@ const file_proto_build_engine_proto_rawDesc = "" +
 	"\x0fsource_filename\x18\x02 \x01(\tR\x0esourceFilename\x12%\n" +
 	"\x0esource_content\x18\x03 \x01(\fR\rsourceContent\x12%\n" +
 	"\x0ecompiler_flags\x18\x04 \x03(\tR\rcompilerFlags\x12;\n" +
-	"\fdependencies\x18\x05 \x03(\v2\x17.buildengine.SourceFileR\fdependencies\"|\n" +
+	"\fdependencies\x18\x05 \x03(\v2\x17.buildengine.SourceFileR\fdependencies\"\xb8\x01\n" +
 	"\x0fCompileResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x1f\n" +
 	"\vobject_data\x18\x02 \x01(\fR\n" +
 	"objectData\x12\x16\n" +
 	"\x06stdout\x18\x03 \x01(\tR\x06stdout\x12\x16\n" +
-	"\x06stderr\x18\x04 \x01(\tR\x06stderr2W\n" +
+	"\x06stderr\x18\x04 \x01(\tR\x06stderr\x12\x1b\n" +
+	"\tworker_id\x18\x05 \x01(\tR\bworkerId\x12\x1d\n" +
+	"\n" +
+	"compile_ms\x18\x06 \x01(\x03R\tcompileMs\"\x0f\n" +
+	"\rHealthRequest\"\x87\x01\n" +
+	"\x0eHealthResponse\x12\x1b\n" +
+	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12\x1c\n" +
+	"\ttoolchain\x18\x02 \x01(\tR\ttoolchain\x12\x19\n" +
+	"\bmax_jobs\x18\x03 \x01(\x05R\amaxJobs\x12\x1f\n" +
+	"\vactive_jobs\x18\x04 \x01(\x05R\n" +
+	"activeJobs2\x9a\x01\n" +
 	"\vBuildWorker\x12H\n" +
-	"\vCompileTask\x12\x1b.buildengine.CompileRequest\x1a\x1c.buildengine.CompileResponseB\vZ\t./pkg/rpcb\x06proto3"
+	"\vCompileTask\x12\x1b.buildengine.CompileRequest\x1a\x1c.buildengine.CompileResponse\x12A\n" +
+	"\x06Health\x12\x1a.buildengine.HealthRequest\x1a\x1b.buildengine.HealthResponseB\vZ\t./pkg/rpcb\x06proto3"
 
 var (
 	file_proto_build_engine_proto_rawDescOnce sync.Once
@@ -253,18 +387,22 @@ func file_proto_build_engine_proto_rawDescGZIP() []byte {
 	return file_proto_build_engine_proto_rawDescData
 }
 
-var file_proto_build_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_proto_build_engine_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_proto_build_engine_proto_goTypes = []any{
 	(*SourceFile)(nil),      // 0: buildengine.SourceFile
 	(*CompileRequest)(nil),  // 1: buildengine.CompileRequest
 	(*CompileResponse)(nil), // 2: buildengine.CompileResponse
+	(*HealthRequest)(nil),   // 3: buildengine.HealthRequest
+	(*HealthResponse)(nil),  // 4: buildengine.HealthResponse
 }
 var file_proto_build_engine_proto_depIdxs = []int32{
 	0, // 0: buildengine.CompileRequest.dependencies:type_name -> buildengine.SourceFile
 	1, // 1: buildengine.BuildWorker.CompileTask:input_type -> buildengine.CompileRequest
-	2, // 2: buildengine.BuildWorker.CompileTask:output_type -> buildengine.CompileResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
+	3, // 2: buildengine.BuildWorker.Health:input_type -> buildengine.HealthRequest
+	2, // 3: buildengine.BuildWorker.CompileTask:output_type -> buildengine.CompileResponse
+	4, // 4: buildengine.BuildWorker.Health:output_type -> buildengine.HealthResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -281,7 +419,7 @@ func file_proto_build_engine_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_build_engine_proto_rawDesc), len(file_proto_build_engine_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -1,0 +1,23 @@
+﻿Workload: workloads/large_50 (51 source files), 2 workers, 6 slots each, 3 runs per scenario
+  Local GCC, sequential (baseline)           median   12013.1 ms  runs [12013.085 11758.094 12192.621]
+  Engine sequential, cold cache              median   12461.8 ms  runs [12461.765 12066.302 14511.133]
+  Engine parallel, 1 worker, cold cache      median    5286.7 ms  runs [6783.238 5286.741 5040.307]
+  Engine parallel, all workers, cold cache   median    4633.9 ms  runs [4900.279 4116.427 4633.928]
+  Warm cache, no changes                     median      94.3 ms  runs [94.275 99.508 83.299]
+  Warm cache, executable removed (relink)    median     642.1 ms  runs [642.139 531.151 655.168]
+  One source file edited                     median     656.0 ms  runs [961.875 651.827 655.961]
+  Shared header (common/util.h) edited       median    5942.7 ms  runs [6989.341 5942.672 5050.097]
+
+| Scenario | Median (ms) | Hits | Misses | vs local baseline | Speed-up |
+|---|---:|---:|---:|---:|---:|
+| Local GCC, sequential (baseline) | 12013.1 | 0 | 51 | 0.0% | 1.00x |
+| Engine sequential, cold cache | 12461.8 | 0 | 51 | -3.7% | 0.96x |
+| Engine parallel, 1 worker, cold cache | 5286.7 | 0 | 51 | 56.0% | 2.27x |
+| Engine parallel, all workers, cold cache | 4633.9 | 0 | 51 | 61.4% | 2.59x |
+| Warm cache, no changes | 94.3 | 51 | 0 | 99.2% | 127.43x |
+| Warm cache, executable removed (relink) | 642.1 | 51 | 0 | 94.7% | 18.71x |
+| One source file edited | 656.0 | 50 | 1 | 94.5% | 18.31x |
+| Shared header (common/util.h) edited | 5942.7 | 1 | 50 | 50.5% | 2.02x |
+
+Engine parallel vs engine sequential (Review 2 metric): 62.8% reduction, 2.69x speed-up
+All executables print the same output as the local build: modules=50 checksum=70fdb56b

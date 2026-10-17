@@ -6,15 +6,18 @@ option go_package = "./pkg/rpc";
 
 service BuildWorker {
     rpc CompileTask (CompileRequest) returns (CompileResponse);
+    rpc Health (HealthRequest) returns (HealthResponse);
 }
 
 message SourceFile {
+    // Path relative to the project root, always using forward slashes.
     string filename = 1;
     bytes content = 2;
 }
 
 message CompileRequest {
     string task_id = 1;
+    // Path relative to the project root, always using forward slashes.
     string source_filename = 2;
     bytes source_content = 3;
     repeated string compiler_flags = 4;
@@ -26,4 +29,16 @@ message CompileResponse {
     bytes object_data = 2;
     string stdout = 3;
     string stderr = 4;
+    string worker_id = 5;
+    int64 compile_ms = 6;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+    string worker_id = 1;
+    // Compiler identity, e.g. "gcc 6.3.0 mingw32". Used in cache fingerprints.
+    string toolchain = 2;
+    int32 max_jobs = 3;
+    int32 active_jobs = 4;
 }

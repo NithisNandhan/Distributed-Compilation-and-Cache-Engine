@@ -1,0 +1,134 @@
+{
+  "outputs_consistent": true,
+  "parallel_vs_sequential_reduction_pct": 61.904371926577916,
+  "repeat": 3,
+  "results": [
+    {
+      "scenario": "Local GCC, sequential (baseline)",
+      "runs_ms": [
+        44530.559,
+        42186.179,
+        46164.951
+      ],
+      "median_ms": 44530.559,
+      "cache_hits": 0,
+      "cache_misses": 201,
+      "retries": 0,
+      "link_skipped": false,
+      "program_output": "modules=200 checksum=ef0ac369",
+      "reduction_vs_baseline_pct": 0
+    },
+    {
+      "scenario": "Engine sequential, cold cache",
+      "runs_ms": [
+        54717.014,
+        52530.411,
+        51400.804
+      ],
+      "median_ms": 52530.411,
+      "cache_hits": 0,
+      "cache_misses": 201,
+      "retries": 0,
+      "link_skipped": true,
+      "program_output": "modules=200 checksum=ef0ac369",
+      "reduction_vs_baseline_pct": -17.964858694003816
+    },
+    {
+      "scenario": "Engine parallel, 1 worker, cold cache",
+      "runs_ms": [
+        23486.634,
+        21737.434,
+        45541.745
+      ],
+      "median_ms": 23486.634,
+      "cache_hits": 0,
+      "cache_misses": 201,
+      "retries": 0,
+      "link_skipped": true,
+      "program_output": "modules=200 checksum=ef0ac369",
+      "reduction_vs_baseline_pct": 47.257266633459516
+    },
+    {
+      "scenario": "Engine parallel, all workers, cold cache",
+      "runs_ms": [
+        27019.744,
+        20011.79,
+        19518.291
+      ],
+      "median_ms": 20011.79,
+      "cache_hits": 0,
+      "cache_misses": 201,
+      "retries": 0,
+      "link_skipped": true,
+      "program_output": "modules=200 checksum=ef0ac369",
+      "reduction_vs_baseline_pct": 55.06054617459439
+    },
+    {
+      "scenario": "Warm cache, no changes",
+      "runs_ms": [
+        118.347,
+        96.15,
+        113.236
+      ],
+      "median_ms": 113.236,
+      "cache_hits": 201,
+      "cache_misses": 0,
+      "retries": 0,
+      "link_skipped": true,
+      "program_output": "modules=200 checksum=ef0ac369",
+      "reduction_vs_baseline_pct": 99.74571170328224
+    },
+    {
+      "scenario": "Warm cache, executable removed (relink)",
+      "runs_ms": [
+        2090.292,
+        2424.728,
+        1949.155
+      ],
+      "median_ms": 2090.292,
+      "cache_hits": 201,
+      "cache_misses": 0,
+      "retries": 0,
+      "link_skipped": false,
+      "program_output": "modules=200 checksum=ef0ac369",
+      "reduction_vs_baseline_pct": 95.30593810870418
+    },
+    {
+      "scenario": "One source file edited",
+      "runs_ms": [
+        2081.712,
+        2337.328,
+        2991.387
+      ],
+      "median_ms": 2337.328,
+      "cache_hits": 200,
+      "cache_misses": 1,
+      "retries": 0,
+      "link_skipped": false,
+      "program_output": "modules=200 checksum=ef0ac369",
+      "reduction_vs_baseline_pct": 94.75118199167453
+    },
+    {
+      "scenario": "Shared header (common/util.h) edited",
+      "runs_ms": [
+        20924.507,
+        20986.342,
+        22434.984
+      ],
+      "median_ms": 20986.342,
+      "cache_hits": 1,
+      "cache_misses": 200,
+      "retries": 0,
+      "link_skipped": false,
+      "program_output": "modules=200 checksum=ef0ac369",
+      "reduction_vs_baseline_pct": 52.87204456606979
+    }
+  ],
+  "slots": 6,
+  "sources": 201,
+  "workers": [
+    "localhost:50051",
+    "localhost:50052"
+  ],
+  "workload": "workloads/large_200"
+}
